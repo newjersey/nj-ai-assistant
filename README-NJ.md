@@ -349,6 +349,43 @@ If the template, the `env` files, or the secret values have been updated, you ca
 4. The workflow will get the environment-specific values from secrets, perform `envsubst`, upload the file to S3, and
    redeploy the service.
 
+#### Managing Secrets
+
+Secrets must never be committed. The `.env.nj-*` files are committed and may only contain non-secret values.
+
+Secrets live in one of three places:
+
+- **Local:** your `.env`, copied from Bitwarden.
+- **GitHub environment secrets (`dev`, `prod`):** application secrets such as OpenID, JWT and `CREDS_*`. The [Render and upload env file workflow](/.github/workflows/nj-render-env.yml) renders them into the env file. Kitchen Sink uses the `dev` environment.
+- **AWS Secrets Manager:** database and RAG API credentials (e.g. `ai-assistant/docdb/uri`,
+  `ai-assistant/rag-api/jwt-secret-*`). CDK passes these to the ECS containers directly. They are not part of the environment variable
+  file.
+
+To add a new GitHub environment secret:
+
+1. Ask an authorized user (or TechOps) to add it to the `dev` and `prod` GitHub environments.
+2. Add an export for the secret to the "Render env file" step of
+   [`nj-render-env.yml`](/.github/workflows/nj-render-env.yml). The workflow only renders secrets it exports. Any other value renders as empty, with no error.
+
+   ```
+   export NAME="${{ secrets.NAME }}"
+   ```
+
+3. Add a placeholder for the new secret to [`nj.env.template`](/nj/nj.env.template). e.g. `NAME=$NAME`
+4. Add the new secret and its value to your local `.env` and to Bitwarden.
+5. Merge the PR containing the `nj-render-env.yml` and `nj.env.template` changes into `newjersey`. Then run the workflow for `dev`, verify, and repeat for `prod`.
+
+To update an existing secret:
+
+- **GitHub environment secret:** have an authorized user (or TechOps) update it in `dev`, run the workflow for `dev`, and verify. Repeat for `prod`. Update Bitwarden if the local value changes.
+- **Secrets Manager secret:** update it in AWS, then force a new deployment of each ECS service that uses it. ECS reads these only when a task starts.
+
+Rotating secrets:
+
+- **Before rotating `CREDS_KEY` / `CREDS_IV`, assess the impact on existing encrypted credentials.** The app uses them to encrypt data stored in the database. After rotation, data encrypted with the old values can no longer be read, and users may need to re-enter or reconnect their credentials.
+- **Changing `JWT_SECRET` logs out all users.** You must also update the RAG API's copy, stored in AWS Secrets Manager as `ai-assistant/rag-api/jwt-secret-*` (Kitchen Sink: `ai-assistant/kitchensink/rag-api-jwt-secret-*`).
+  If the values don't match, file-related features can fail. Redeploy LibreChat and the RAG API after updating both.
+
 #### Manually set release tag for prod (Rollback Strategy, DANGER)
 
 In the event that we need to set prod to a specific release tag, we can run the `Set prod release tag` workflow in
