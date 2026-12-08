@@ -358,14 +358,12 @@ Secrets live in one of three places:
 - **Local:** your `.env`, copied from Bitwarden.
 - **GitHub environment secrets (`dev`, `prod`):** application secrets such as OpenID, JWT and `CREDS_*`. The [Render and upload env file workflow](/.github/workflows/nj-render-env.yml) renders them into the env file. Kitchen Sink uses the `dev` environment.
 - **AWS Secrets Manager:** database and RAG API credentials (e.g. `ai-assistant/docdb/uri`,
-  `ai-assistant/rag-api/jwt-secret-*`). CDK passes these to the ECS containers directly. They are not part of the environment variable
-  file.
+  `ai-assistant/rag-api/jwt-secret-*`). CDK passes these to the ECS containers directly. They are not part of the environment variable file.
 
 To add a new GitHub environment secret:
 
 1. Ask an authorized user (or TechOps) to add it to the `dev` and `prod` GitHub environments.
-2. Add an export for the secret to the "Render env file" step of
-   [`nj-render-env.yml`](/.github/workflows/nj-render-env.yml). The workflow only renders secrets it exports. Any other value renders as empty, with no error.
+2. Add an export for the secret to the "Render env file" step of [`nj-render-env.yml`](/.github/workflows/nj-render-env.yml). The workflow only renders secrets it exports. Any other value renders as empty, with no error.
 
    ```
    export NAME="${{ secrets.NAME }}"
