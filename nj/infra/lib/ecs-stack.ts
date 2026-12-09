@@ -83,8 +83,6 @@ export class EcsStack extends cdk.Stack {
 
     this.CreateRagApiService(props, commonExecRole, cluster, librechatService);
 
-    this.CreateMeilisearchService(props, commonExecRole, vpc, cluster, librechatService);
-
     if (!isProd) {
       this.CreateDatabaseSidecars(
         props,
@@ -224,7 +222,6 @@ export class EcsStack extends cdk.Stack {
       HOST: '0.0.0.0',
       ADMIN_PANEL_URL: `https://${props.envVars.domainName}/admin`,
       LOG_LEVEL: 'info',
-      MEILI_HOST: 'http://meilisearch.internal:7700',
       RAG_API_URL: 'http://rag_api.internal:8000',
       AWS_BUCKET_NAME: this.s3Bucket.bucketName,
       AWS_REGION: this.region,
@@ -601,72 +598,6 @@ export class EcsStack extends cdk.Stack {
     });
 
     new cdk.CfnOutput(this, 'AdminPanelImageUri', { value: props.librechatAdminImage });
-  }
-
-  private CreateMeilisearchService(
-    props: EcsServicesProps,
-    commonExecRole: iam.Role,
-    vpc: ec2.IVpc,
-    cluster: ecs.Cluster,
-    librechatService: ecsPatterns.ApplicationLoadBalancedFargateService,
-  ): ecs.FargateService {
-    const meiliFiles = new efs.FileSystem(this, 'MeiliFs', {
-      vpc,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
-      encrypted: true,
-    });
-    const meiliTaskDef = new ecs.FargateTaskDefinition(this, 'MeilisearchTaskDef', {
-      cpu: 256,
-      memoryLimitMiB: 512,
-      executionRole: commonExecRole,
-    });
-
-    meiliTaskDef.addVolume({
-      name: 'meiliData',
-      efsVolumeConfiguration: {
-        fileSystemId: meiliFiles.fileSystemId,
-        transitEncryption: 'ENABLED',
-      },
-    });
-
-    const meiliImage = `${this.account}.dkr.ecr.${this.region}.amazonaws.com/newjersey/meilisearch:v1.35.1`;
-
-    const meiliContainer = meiliTaskDef.addContainer('meilisearch', {
-      image: ecs.ContainerImage.fromRegistry(meiliImage),
-      logging: ecs.LogDrivers.awsLogs({ streamPrefix: 'meilisearch' }),
-      portMappings: [{ containerPort: 7700 }],
-      environmentFiles: [
-        ecs.EnvironmentFile.fromBucket(this.envFilesBucket, `${props.envVars.env}.env`),
-      ],
-    });
-
-    meiliContainer.addMountPoints({
-      sourceVolume: 'meiliData',
-      containerPath: '/meili_data',
-      readOnly: false,
-    });
-
-    const meiliService = new ecs.FargateService(this, 'MeilisearchService', {
-      cluster,
-      taskDefinition: meiliTaskDef,
-      desiredCount: 1,
-      enableExecuteCommand: true,
-      cloudMapOptions: {
-        name: 'meilisearch',
-      },
-      vpcSubnets: {
-        subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS,
-      },
-    });
-
-    meiliFiles.connections.allowDefaultPortFrom(meiliService);
-
-    meiliService.connections.allowFrom(
-      librechatService.service,
-      ec2.Port.tcp(7700),
-      'Librechat to Meilisearch',
-    );
-    return meiliService;
   }
 
   private CreateFileS3Bucket() {
