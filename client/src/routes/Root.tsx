@@ -29,6 +29,7 @@ import KeyboardShortcutsDialog from '~/components/Nav/KeyboardShortcutsDialog';
 import KeyboardDeleteDialog from '~/components/Nav/KeyboardDeleteDialog';
 import { useUserTermsQuery, useGetStartupConfig } from '~/data-provider';
 import { MobileDrawerScrim } from '~/components/UnifiedSidebar/mobile';
+import SkipToContentLink from '~/nj/components/SkipToContentLink';
 import useKeyboardShortcuts from '~/hooks/useKeyboardShortcuts';
 import useDrawerDismiss from '~/hooks/Nav/useDrawerDismiss';
 import useSidebarToggle from '~/hooks/Nav/useSidebarToggle';
@@ -38,18 +39,6 @@ import useDrawerSwipe from '~/hooks/Nav/useDrawerSwipe';
 import { useHealthCheck } from '~/data-provider';
 import { Banner } from '~/components/Banners';
 import store from '~/store';
-import '@newjersey/feedback-widget/feedback-widget.min.js';
-import SkipToContentLink from '~/nj/components/SkipToContentLink';
-
-// NJ: Tells TypeScript that <feedback-widget> is a valid custom element.
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace JSX {
-    interface IntrinsicElements {
-      'feedback-widget': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
-    }
-  }
-}
 
 /** Isolates keyboard shortcut listeners so they only mount after auth. */
 function KeyboardShortcutsProvider() {
@@ -67,7 +56,8 @@ function KeyboardShortcutsProvider() {
 
 export default function Root() {
   const [showTerms, setShowTerms] = useState(false);
-  const [bannerHeight, setBannerHeight] = useState(0);
+  // NJ: Omit unused bannerHeight value to satisfy ESLint.
+  const [, setBannerHeight] = useState(0);
   /** Shared with the drawer so the two agree on the breakpoint-transition frame. */
   const {
     isSmallScreen,
@@ -212,10 +202,6 @@ export default function Root() {
                       onClick={onScrimClick}
                     />
                   )}
-                </div>
-                {/* For small screens, the widget blocks too much content, so hide then */}
-                <div className="hidden md:block">
-                  <feedback-widget show-comment-disclaimer="false" skip-email-step="true" />
                 </div>
               </div>
             </PromptGroupsProvider>
