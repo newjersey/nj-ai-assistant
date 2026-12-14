@@ -4,7 +4,6 @@ const { contentSecurityPolicy } = require('helmet');
  * CSP that allows for:
  *
  * - Google Tag Manager
- * - Feedback widget
  * - YouTube embeds
  */
 function njContentSecurityPolicy() {
