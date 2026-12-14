@@ -151,7 +151,7 @@ export default function Root() {
               <div className="flex h-dvh flex-col">
                 <SkipToContentLink targetRef={paneRef} />
                 <Banner onHeightChange={setBannerHeight} />
-                {/* NJ: Flex to fill the space between the banner and the feedback widget */}
+                {/* NJ: Flex to fill the space below the banner */}
                 <div className="flex min-h-0 flex-1">
                   <div
                     className="relative z-0 flex h-full w-full overflow-hidden"
